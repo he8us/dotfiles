@@ -1,0 +1,31 @@
+#!/bin/bash
+
+for file in *.srt *.txt; do
+  # Vérifie si des fichiers existent pour éviter une erreur avec une boucle vide
+  if [ -e "$file" ]; then
+    # Obtient le nom du fichier sans extension
+    original_filename=$(basename -- "$file")
+    extension="${original_filename##*.}"
+    filename="${original_filename%.*}"
+
+    # Nettoyage du nom de fichier
+    # 1. Supprime les ID au format [1000578784996] à la fin du nom
+    cleaned_filename=$(echo "$filename" | sed 's/\[[0-9]\{10,15\}\]$//g')
+
+    # 2. Remplace les # par des points
+    cleaned_filename=$(echo "$cleaned_filename" | sed 's/#/./g')
+
+    # 3. Supprime uniquement les crochets, pas leur contenu
+    cleaned_filename=$(echo "$cleaned_filename" | sed 's/\[//g' | sed 's/\]//g')
+
+    # 4. Supprime les espaces en début et fin et les espaces multiples
+    cleaned_filename=$(echo "$cleaned_filename" | sed 's/^[[:space:]]*//g' | sed 's/[[:space:]]*$//g' | sed 's/[[:space:]]\{2,\}/ /g')
+
+    echo "Traitement de : $original_filename"
+    echo "Nom nettoyé   : $cleaned_filename"
+
+    # Appel à convert_to_markdown avec le nom nettoyé
+    cat "$file" | fabric --pattern "transcript_to_markdown" -o "$cleaned_filename.md"
+
+  fi
+done

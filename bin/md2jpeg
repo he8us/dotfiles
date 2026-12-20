@@ -1,0 +1,37 @@
+#!/bin/bash
+
+# Vérifier si un fichier Markdown est passé en argument
+if [ -z "$1" ]; then
+    echo "Usage: $0 fichier.md"
+    exit 1
+fi
+
+INPUT_MD="$1"
+BASENAME=$(basename "$INPUT_MD" .md)
+HTML_FILE="/tmp/${BASENAME}.html"
+PNG_FILE="/tmp/${BASENAME}.png"
+JPEG_FILE="${BASENAME}.jpg"
+
+# Convertir Markdown en HTML
+pandoc "$INPUT_MD" -o "$HTML_FILE" --standalone --self-contained --css=https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css
+
+# Capturer une image avec Puppeteer
+node -e "
+const puppeteer = require('puppeteer');
+(async () => {
+    const browser = await puppeteer.launch();
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1200, height: 630 });
+    await page.goto('file://${HTML_FILE}', { waitUntil: 'networkidle2' });
+    await page.screenshot({ path: '${PNG_FILE}', fullPage: true });
+    await browser.close();
+})();
+"
+
+# Convertir PNG en JPEG
+sips -s format jpeg "$PNG_FILE" --out "$JPEG_FILE"
+
+# Supprimer les fichiers temporaires
+rm "$HTML_FILE" "$PNG_FILE"
+
+echo "✅ Image générée : $JPEG_FILE"

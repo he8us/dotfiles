@@ -53,7 +53,7 @@
         default = simple
 
 [commit]
-        template = /Users/he8us/.gitmessage.txt
+        template = /Users/fullfrontend/.gitmessage.txt
         gpgsign = true
 
 [diff]

@@ -1,0 +1,93 @@
+#!/bin/bash
+
+# Fonction pour traiter un fichier SRT
+process_file() {
+    local INPUT_FILE=$1
+    local OUTPUT_FILE="${INPUT_FILE%.*}.md"
+
+    echo "Traitement de $INPUT_FILE..."
+
+    # Vérification que le fichier d'entrée existe
+    if [ ! -f "$INPUT_FILE" ]; then
+        echo "Erreur: Le fichier $INPUT_FILE n'existe pas"
+        return 1
+    fi
+
+    # Initialisation du fichier de sortie
+    echo "# Transcription de $(basename "$INPUT_FILE")" > "$OUTPUT_FILE"
+
+    # Variables pour le traitement
+    local full_text=""
+
+    while IFS= read -r line || [ -n "$line" ]; do
+        # Ignorer les numéros de sous-titres (lignes qui contiennent uniquement des chiffres)
+        if [[ "$line" =~ ^[0-9]+$ ]]; then
+            continue
+
+        # Ignorer les timestamps
+        elif [[ "$line" =~ [0-9]+:[0-9]+:[0-9]+,[0-9]+ ]]; then
+            continue
+
+        # Ignorer les lignes vides
+        elif [ -z "$line" ]; then
+            continue
+
+        # Traiter le texte
+        else
+            if [ -z "$full_text" ]; then
+                full_text="$line"
+            else
+                full_text="$full_text $line"
+            fi
+        fi
+    done < "$INPUT_FILE"
+
+    # Écrire le texte dans le fichier de sortie
+    if [ ! -z "$full_text" ]; then
+        echo "$full_text" >> "$OUTPUT_FILE"
+    fi
+
+    echo "Conversion terminée: $INPUT_FILE → $OUTPUT_FILE"
+}
+
+# Fonction pour traiter un dossier
+process_directory() {
+    local DIR=$1
+    echo "Recherche de fichiers SRT dans $DIR..."
+
+    # Compter les fichiers SRT dans le répertoire
+    local count=$(find "$DIR" -name "*.srt" | wc -l)
+
+    if [ $count -eq 0 ]; then
+        echo "Aucun fichier SRT trouvé dans $DIR"
+        return 1
+    else
+        echo "Trouvé $count fichier(s) SRT à traiter"
+    fi
+
+    # Traiter chaque fichier SRT trouvé
+    find "$DIR" -name "*.srt" | while read -r file; do
+        process_file "$file"
+    done
+}
+
+# Vérification qu'au moins un argument est fourni
+if [ $# -eq 0 ]; then
+    echo "Usage: $0 [fichier.srt...] [dossier...]"
+    echo "  - Pour traiter un ou plusieurs fichiers SRT spécifiques, listez-les comme arguments"
+    echo "  - Pour traiter tous les fichiers SRT d'un dossier, indiquez le chemin du dossier"
+    exit 1
+fi
+
+# Traiter chaque argument comme un fichier ou un dossier
+for arg in "$@"; do
+    if [ -f "$arg" ] && [[ "$arg" == *.srt ]]; then
+        process_file "$arg"
+    elif [ -d "$arg" ]; then
+        process_directory "$arg"
+    else
+        echo "Ignoré: $arg (n'est pas un fichier SRT ou un dossier)"
+    fi
+done
+
+echo "Traitement terminé!"

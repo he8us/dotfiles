@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# Vérification des arguments
+if [ $# -eq 0 ]; then
+    # Si aucun argument n'est fourni, utiliser le répertoire courant
+    DIRECTORY="."
+else
+    DIRECTORY="$1"
+    # Vérifier si le répertoire existe
+    if [ ! -d "$DIRECTORY" ]; then
+        echo "Erreur: Le répertoire '$DIRECTORY' n'existe pas." >&2
+        echo "Usage: $0 [chemin_du_dossier]" >&2
+        exit 1
+    fi
+fi
+
+# Array des dossiers à ignorer
+IGNORE_DIRS=(".git" "node_modules" ".idea" ".vscode" ".DS_Store")
+# Vous pouvez ajouter d'autres dossiers ici, par exemple:
+# IGNORE_DIRS=(".git" "node_modules" "dist" "build" ".cache")
+
+# Construction des arguments pour find
+FIND_ARGS=""
+for dir in "${IGNORE_DIRS[@]}"; do
+    FIND_ARGS="$FIND_ARGS -not -path '*/$dir/*'"
+done
+
+# Exécution de la commande find avec les exclusions
+# Nous utilisons eval car la commande contient des caractères spéciaux
+eval "find \"$DIRECTORY\" -type f -not -empty $FIND_ARGS -print"

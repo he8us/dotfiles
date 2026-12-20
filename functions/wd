@@ -1,3 +1,0 @@
-wd() {
-    . $WD_HOME/wd.sh
-}

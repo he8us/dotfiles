@@ -96,7 +96,7 @@ set -g @batt_low_charge_icon "#[fg=red] #[fg=default]"
 ## Online status plugin
 set -g @online_icon "#[fg=green]#[fg=default]"
 set -g @offline_icon "#[fg=red]#[fg=default]"
-set -g @route_to_ping "he8us.be"
+set -g @route_to_ping "fullfrontend.be"
 
 
 ## Load Plugins

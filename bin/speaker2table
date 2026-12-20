@@ -1,0 +1,76 @@
+#!/bin/bash
+
+# Vérification des arguments
+if [ $# -ne 2 ]; then
+    echo "Usage: $0 input.md output.md"
+    exit 1
+fi
+
+INPUT_FILE=$1
+OUTPUT_FILE=$2
+
+# Vérification que le fichier d'entrée existe
+if [ ! -f "$INPUT_FILE" ]; then
+    echo "Erreur: Le fichier $INPUT_FILE n'existe pas"
+    exit 1
+fi
+
+# Créer l'en-tête du tableau
+echo "# Transcription" > "$OUTPUT_FILE"
+echo "" >> "$OUTPUT_FILE"
+echo "| Orateur | Transcription |" >> "$OUTPUT_FILE"
+echo "|---------|---------------|" >> "$OUTPUT_FILE"
+
+# Variable pour stocker l'orateur et le texte courants
+current_speaker=""
+current_text=""
+
+# Fonction pour ajouter une ligne au tableau
+add_to_table() {
+    if [ ! -z "$current_speaker" ] && [ ! -z "$current_text" ]; then
+        # Nettoyer le texte (supprimer les sauts de ligne internes)
+        cleaned_text=$(echo "$current_text" | tr '\n' ' ' | sed 's/  */ /g')
+        echo "| $current_speaker | $cleaned_text |" >> "$OUTPUT_FILE"
+    fi
+}
+
+# Traitement du fichier ligne par ligne
+while IFS= read -r line || [ -n "$line" ]; do
+    # Détecter une nouvelle ligne d'orateur
+    if [[ "$line" =~ ^-\ (.+)$ ]]; then
+        # Ajouter l'orateur et le texte précédents au tableau
+        add_to_table
+
+        # Stocker le nouvel orateur
+        current_speaker="${BASH_REMATCH[1]}"
+        current_text=""
+
+    # Ignorer les lignes vides juste après l'orateur
+    elif [ -z "$line" ] && [ -z "$current_text" ]; then
+        continue
+
+    # Lignes vides entre les sections d'orateurs
+    elif [ -z "$line" ] && [ ! -z "$current_text" ]; then
+        # Si deux lignes vides consécutives, on considère que c'est un séparateur entre deux blocs
+        if [ "$previous_line" == "" ]; then
+            add_to_table
+            current_speaker=""
+            current_text=""
+        fi
+
+    # Ligne de texte de la transcription
+    elif [ ! -z "$current_speaker" ]; then
+        if [ -z "$current_text" ]; then
+            current_text="$line"
+        else
+            current_text="$current_text $line"
+        fi
+    fi
+
+    previous_line="$line"
+done < "$INPUT_FILE"
+
+# Ajouter la dernière entrée si elle existe
+add_to_table
+
+echo "Conversion terminée: $INPUT_FILE → $OUTPUT_FILE"

@@ -348,7 +348,7 @@ defaults write org.m0k.transmission RandomPort -bool true
 defaults write com.apple.NetworkBrowser BrowseAllInterfaces 1
 
 # Set default DNS to DNS.WATCH
-networksetup -setdnsservers Wi-Fi 84.200.69.80 84.200.70.40
+networksetup -setdnsservers Wi-Fi 9.9.9.9 149.112.112.112
 
 
 ###############################################################################
